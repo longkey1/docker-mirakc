@@ -44,7 +44,7 @@ services:
 - `<mirakc-version>-latest` はその mirakc 版向けの最新イメージです。
 - `3.4.94-recisdb-1.3.2-miraview-0.1.2` のようなタグで、アプリと依存の組み合わせを指定できます。
 
-毎週日曜 00:00 JST に、`3.4.86` 以降の mirakc 安定版を確認します。Docker Hub に Linux amd64 と arm64 の両方が揃った未公開の版を、その週に取得した recisdb-rs と miraview の最新安定版と組み合わせて補完します。最新の mirakc 版は、依存アプリだけが更新された場合も新しい組み合わせで公開します。
+週に1回程度、`3.4.86` 以降の mirakc 安定版を確認します。Docker Hub に Linux amd64 と arm64 の両方が揃った未公開の版を、その週に取得した recisdb-rs と miraview の最新安定版と組み合わせて補完します。最新の mirakc 版は、依存アプリだけが更新された場合も新しい組み合わせで公開します。
 
 すべての補完が成功すると全体の `latest` を更新します。Actions タブから手動でも同じ処理を実行できます。
 
