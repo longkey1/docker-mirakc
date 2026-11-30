@@ -2,7 +2,7 @@ ARG MIRAKC_VERSION=3.4.94
 FROM mirakc/mirakc:${MIRAKC_VERSION}
 
 # Build envirionment
-RUN apt update && apt install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
     libpcsclite1 \

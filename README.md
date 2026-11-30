@@ -4,11 +4,11 @@
 
 テレビ録画用の [mirakc](https://github.com/mirakc/mirakc) Docker イメージです。
 
-| コンポーネント | 手動リリース時の固定バージョン | 説明 |
-|--------------|----------|------|
-| [mirakc](https://github.com/mirakc/mirakc) | 3.4.94 | Mirakurun 互換チューナーサーバー |
-| [recisdb-rs](https://github.com/kazuki0824/recisdb-rs) | 1.3.2 | B-CAS カードリーダー / TS ストリームデコーダー |
-| [miraview](https://github.com/maeda577/miraview) | v0.1.2 | mirakc 向け Web UI |
+| コンポーネント | 説明 |
+|--------------|------|
+| [mirakc](https://github.com/mirakc/mirakc) | Mirakurun 互換チューナーサーバー |
+| [recisdb-rs](https://github.com/kazuki0824/recisdb-rs) | B-CAS カードリーダー / TS ストリームデコーダー |
+| [miraview](https://github.com/maeda577/miraview) | mirakc 向け Web UI |
 
 - コンテナ起動時に `pcscd`（PC/SC デーモン）を自動起動し、B-CAS カード読み取りに対応
 - mirakc API エンドポイント（`/api/version`）によるヘルスチェック
@@ -46,7 +46,10 @@ services:
 
 週に1回程度、`3.4.86` 以降の mirakc 安定版を確認します。Docker Hub に Linux amd64 と arm64 の両方が揃った未公開の版を、その週に取得した recisdb-rs と miraview の最新安定版と組み合わせて補完します。最新の mirakc 版は、依存アプリだけが更新された場合も新しい組み合わせで公開します。
 
-すべての補完が成功すると全体の `latest` を更新します。Actions タブから手動でも同じ処理を実行できます。
+補完が済むと、アプリの版に変更がない場合もベースイメージを取り直し、Debian パッケージを更新して `latest` と現行版の `-latest` を公開します。公開済みの組み合わせタグは保持します。Actions タブから手動でも同じ処理を実行できます。
+
+現在の版は[公開タグ](https://github.com/users/longkey1/packages/container/package/mirakc)、更新結果は[実行履歴](https://github.com/longkey1/docker-mirakc/actions/workflows/build_and_push_image.yml)で確認できます。
+
 
 ## 手動リリース
 
