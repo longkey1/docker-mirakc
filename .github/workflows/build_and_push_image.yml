@@ -56,6 +56,7 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
+          pull: true
           push: true
           tags: |
             ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}:latest
@@ -136,15 +137,22 @@ jobs:
               fi
             fi
             version_tag="$IMAGE:$version-$dependency_tag"
+            build_options=()
             if registry_manifest "$version_tag" > /dev/null; then
               echo "$version_tag already exists"
             else
               [[ "$?" == 1 ]] || exit 1
-              docker buildx build --platform linux/amd64,linux/arm64 --push --tag "$version_tag" \
+              build_options+=(--tag "$version_tag")
+            fi
+            if [[ "$version" == "$latest" ]]; then
+              build_options+=(--no-cache --tag "$series_tag" --tag "$IMAGE:latest")
+            fi
+            if (( ${#build_options[@]} )); then
+              docker buildx build --platform linux/amd64,linux/arm64 --pull --push "${build_options[@]}" \
                 --build-arg "MIRAKC_VERSION=$version" --build-arg "RECISDB_RS_VERSION=$recisdb" \
                 --build-arg "MIRAVIEW_VERSION=$miraview" .
             fi
-            docker buildx imagetools create --tag "$series_tag" "$version_tag"
+            if [[ "$version" != "$latest" ]]; then
+              docker buildx imagetools create --tag "$series_tag" "$version_tag"
+            fi
           done
-
-          docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:$latest-$dependency_tag"
