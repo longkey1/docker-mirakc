@@ -4,10 +4,10 @@
 
 ## 含まれるコンポーネント
 
-| コンポーネント | バージョン | 説明 |
+| コンポーネント | 手動リリース時の固定バージョン | 説明 |
 |--------------|----------|------|
-| [mirakc](https://github.com/mirakc/mirakc) | 3.4.86 | Mirakurun 互換チューナーサーバー |
-| [recisdb-rs](https://github.com/kazuki0824/recisdb-rs) | 1.2.4 | B-CAS カードリーダー / TS ストリームデコーダー |
+| [mirakc](https://github.com/mirakc/mirakc) | 3.4.94 | Mirakurun 互換チューナーサーバー |
+| [recisdb-rs](https://github.com/kazuki0824/recisdb-rs) | 1.3.2 | B-CAS カードリーダー / TS ストリームデコーダー |
 | [miraview](https://github.com/maeda577/miraview) | v0.1.2 | mirakc 向け Web UI |
 
 ## イメージ
@@ -20,7 +20,7 @@ ghcr.io/longkey1/mirakc:<mirakc-version>-latest
 ghcr.io/longkey1/mirakc:<tag>
 ```
 
-`<tag>` は3つのコンポーネントのバージョンを並べたリリースタグ（例: `3.4.86-1.2.4-0.1.2`）です。各バージョンの先頭の `v` は除去します。
+`<tag>` は3つのコンポーネントのバージョンを並べたリリースタグ（例: `3.4.94-recisdb-1.3.2-miraview-0.1.2`）です。各バージョンの先頭の `v` は除去します。
 
 対応プラットフォーム: `linux/amd64`, `linux/arm64`
 
@@ -32,7 +32,11 @@ ghcr.io/longkey1/mirakc:<tag>
 
 ## バージョン管理
 
-各コンポーネントのバージョンはリポジトリルートのバージョンファイルで管理しています:
+毎週日曜 00:00 JST に、`3.4.86` 以降の mirakc 安定版を確認します。Docker Hub に Linux amd64 と arm64 の両方が揃った未公開の版を、その週に取得した recisdb-rs と miraview の最新安定版と組み合わせて補完します。最新の mirakc 版は、依存アプリだけが更新された場合も新しい組み合わせで公開します。
+
+すべての補完が成功すると全体の `latest` を更新します。Actions タブから手動でも同じ処理を実行できます。
+
+GitHub Release から公開するときは、リポジトリルートのファイルで指定したバージョンを使います。
 
 | ファイル | 対象 |
 |---------|------|
@@ -60,6 +64,6 @@ services:
 
 GitHub Release の公開をトリガーに、GitHub Actions で自動的にビルドして GHCR へ公開します。
 
-タグのフォーマット例: `3.4.86-1.2.4-0.1.2`（`<mirakc>-<recisdb-rs>-<miraview>`、各バージョンの先頭の `v` を除去）
+タグのフォーマット例: `3.4.94-recisdb-1.3.2-miraview-0.1.2`（`<mirakc>-recisdb-<recisdb-rs>-miraview-<miraview>`、各バージョンの先頭の `v` を除去）
 
 `make release` で生成されるタグを確認し、`make release dryrun=false` でタグのプッシュと GitHub Release の作成を実行します。

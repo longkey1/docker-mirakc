@@ -5,7 +5,7 @@ RECISDB_RS_VERSION := $(shell cat .recisdb-rs-version | tr -d '[:space:]')
 MIRAVIEW_VERSION := $(shell cat .miraview-version | tr -d '[:space:]')
 
 # Combine component versions without their optional leading v.
-NEXT_TAG := $(patsubst v%,%,$(MIRAKC_VERSION))-$(patsubst v%,%,$(RECISDB_RS_VERSION))-$(patsubst v%,%,$(MIRAVIEW_VERSION))
+NEXT_TAG := $(patsubst v%,%,$(MIRAKC_VERSION))-recisdb-$(patsubst v%,%,$(RECISDB_RS_VERSION))-miraview-$(patsubst v%,%,$(MIRAVIEW_VERSION))
 
 dryrun ?= true
 tag    ?=

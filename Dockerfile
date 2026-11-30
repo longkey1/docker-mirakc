@@ -1,4 +1,4 @@
-ARG MIRAKC_VERSION=3.4.63
+ARG MIRAKC_VERSION=3.4.94
 FROM mirakc/mirakc:${MIRAKC_VERSION}
 
 # Build envirionment

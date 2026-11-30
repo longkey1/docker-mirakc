@@ -1,14 +1,22 @@
 name: build_and_publish_image
-run-name: ${{ github.event.release.tag_name }}
+run-name: ${{ github.event.release.tag_name || 'Track upstream mirakc releases' }}
 
 on:
   release:
     types: [published]
+  schedule:
+    - cron: '0 15 * * 6' # Sunday at 00:00 JST
+  workflow_dispatch:
+
+concurrency:
+  group: scheduled-image-publishing
+  cancel-in-progress: false
 
 jobs:
   build_and_publish_image:
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       packages: write
     env:
       IMAGE_NAME: mirakc
@@ -16,7 +24,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Read versions
+      - name: Read pinned release versions
+        if: github.event_name == 'release'
         run: |
           echo "MIRAKC_VERSION=$(cat .mirakc-version | tr -d '[:space:]')" >> $GITHUB_ENV
           echo "RECISDB_RS_VERSION=$(cat .recisdb-rs-version | tr -d '[:space:]')" >> $GITHUB_ENV
@@ -41,7 +50,8 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push
+      - name: Build and push GitHub Release
+        if: github.event_name == 'release'
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -55,3 +65,86 @@ jobs:
             MIRAKC_VERSION=${{ env.MIRAKC_VERSION }}
             RECISDB_RS_VERSION=${{ env.RECISDB_RS_VERSION }}
             MIRAVIEW_VERSION=${{ env.MIRAVIEW_VERSION }}
+
+      - name: Publish missing mirakc releases
+        if: github.event_name != 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}
+        run: |
+          upstream_tags=$(gh api --paginate --slurp 'repos/mirakc/mirakc/tags?per_page=100')
+          tags=$(jq -er '
+            [.[][] | .name | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))
+             | select((split(".") | map(tonumber)) >= [3, 4, 86])]
+            | unique | sort_by(split(".") | map(tonumber))
+            | if length == 0 then error("No stable mirakc tags found") else .[] end
+          ' <<< "$upstream_tags")
+
+          recisdb_release=$(gh api repos/kazuki0824/recisdb-rs/releases/latest)
+          recisdb=$(jq -er '.tag_name | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))' <<< "$recisdb_release")
+          jq -e --arg version "$recisdb" \
+            '[.assets[].name] | index("recisdb_\($version)-1_amd64.deb") != null and index("recisdb_\($version)-1_arm64.deb") != null' \
+            <<< "$recisdb_release" > /dev/null
+
+          miraview_release=$(gh api repos/maeda577/miraview/releases/latest)
+          miraview=$(jq -er '.tag_name | select(test("^v?[0-9]+[.][0-9]+[.][0-9]+$"))' <<< "$miraview_release")
+          jq -e '[.assets[].name] | index("build.tar.gz") != null' <<< "$miraview_release" > /dev/null
+          dependency_tag="recisdb-$recisdb-miraview-${miraview#v}"
+
+          registry_manifest() {
+            local manifest
+            if manifest=$(docker buildx imagetools inspect --raw "$1" 2>&1); then
+              printf '%s\n' "$manifest"
+              return 0
+            fi
+            if grep -Eiq 'manifest unknown|: not found$' <<< "$manifest"; then
+              return 1
+            fi
+            printf '%s\n' "$manifest" >&2
+            return 2
+          }
+
+          available=()
+          while read -r version; do
+            if manifest=$(registry_manifest "docker.io/mirakc/mirakc:$version"); then
+              if jq -e '[.manifests[]? | select(.platform.os == "linux") | .platform.architecture]
+                | index("amd64") != null and index("arm64") != null' <<< "$manifest" > /dev/null; then
+                available+=("$version")
+              else
+                echo "Skipping mirakc $version until both Linux architectures are available"
+              fi
+            else
+              [[ "$?" == 1 ]] || exit 1
+              echo "Skipping mirakc $version until its upstream image is available"
+            fi
+          done <<< "$tags"
+          if (( ${#available[@]} == 0 )); then
+            echo "No mirakc tags with both Linux architectures found" >&2
+            exit 1
+          fi
+
+          latest=${available[-1]}
+          for version in "${available[@]}"; do
+            series_tag="$IMAGE:$version-latest"
+            if [[ "$version" != "$latest" ]]; then
+              if registry_manifest "$series_tag" > /dev/null; then
+                echo "$series_tag already exists"
+                continue
+              else
+                [[ "$?" == 1 ]] || exit 1
+              fi
+            fi
+            version_tag="$IMAGE:$version-$dependency_tag"
+            if registry_manifest "$version_tag" > /dev/null; then
+              echo "$version_tag already exists"
+            else
+              [[ "$?" == 1 ]] || exit 1
+              docker buildx build --platform linux/amd64,linux/arm64 --push --tag "$version_tag" \
+                --build-arg "MIRAKC_VERSION=$version" --build-arg "RECISDB_RS_VERSION=$recisdb" \
+                --build-arg "MIRAVIEW_VERSION=$miraview" .
+            fi
+            docker buildx imagetools create --tag "$series_tag" "$version_tag"
+          done
+
+          docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:$latest-$dependency_tag"
